@@ -871,3 +871,27 @@ def test_grid_stays_on_a_chief_ray_behind_an_obscuration(set_test_backend, shift
     assert float(be.atleast_1d(chief.i)[0]) == 0.0
     assert_allclose(psf.cx, be.atleast_1d(chief.x)[0], atol=1e-12)
     assert_allclose(psf.cy, be.atleast_1d(chief.y)[0], atol=1e-12)
+
+
+def test_ideal_normalization_uses_the_same_strategy(set_test_backend):
+    """The Strehl normalization uses the wavefront strategy of the PSF.
+
+    The ideal on-axis wavefront is referenced the same way as the PSF's own,
+    so the peak does not depend on the choice between the chief ray and the
+    centroid for a lens with little coma. Before, the centroid PSF of the
+    Cooke triplet at full field peaked at less than half the chief-ray value.
+    """
+    peaks = {
+        strategy: be.max(
+            HuygensPSF(
+                CookeTriplet(),
+                field=(0, 1),
+                wavelength=0.55,
+                num_rays=32,
+                image_size=32,
+                strategy=strategy,
+            ).psf
+        )
+        for strategy in ("chief_ray", "centroid")
+    }
+    assert_allclose(peaks["centroid"], peaks["chief_ray"], rtol=0.02)

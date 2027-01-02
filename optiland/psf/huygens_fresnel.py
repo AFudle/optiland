@@ -173,6 +173,8 @@ class ScalarHuygensPSF(BasePSF):
         self.oversample = oversample
         self.normalization = normalization
 
+        # The ideal normalization wavefront uses the same reference strategy
+        self._strategy_name = strategy
         self._summation_strategy = self._create_summation_strategy()
         radii = [
             _require_sphere(self.get_data(self.fields[0], wp)).radius
@@ -418,6 +420,7 @@ class ScalarHuygensPSF(BasePSF):
                 num_rays=self.num_rays,
                 fields=[(0, 0)],
                 wavelengths=[wavelength_um],
+                strategy=self._strategy_name,
             )
             data = _require_sphere(wf.get_data((0, 0), wavelength_um))
 
