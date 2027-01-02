@@ -9,12 +9,39 @@ Kramer Harrison, 2024
 
 from __future__ import annotations
 
+import copy
 import inspect
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
+import optiland.backend as be
 
 if TYPE_CHECKING:
     from optiland.rays import RealRays
+
+
+def detach_value(value: Any) -> Any:
+    """Return ``value`` with every Torch tensor replaced by NumPy data.
+
+    Tensors inside lists, tuples and dicts are replaced too, and a geometry
+    becomes its own detached copy.
+
+    Args:
+        value: Any attribute value of a geometry.
+
+    Returns:
+        The value without tensors: a float for a scalar tensor.
+    """
+    if be.is_torch_tensor(value):
+        arr = be.to_numpy(value)
+        return float(arr) if arr.ndim == 0 else arr
+    if isinstance(value, BaseGeometry):
+        return value.detached()
+    if isinstance(value, list | tuple):
+        return type(value)(detach_value(v) for v in value)
+    if isinstance(value, dict):
+        return {k: detach_value(v) for k, v in value.items()}
+    return value
 
 
 class BaseGeometry(ABC):
@@ -37,6 +64,24 @@ class BaseGeometry(ABC):
 
     def __str__(self):
         return f"{self.__class__.__name__}"  # pragma: no cover
+
+    def detached(self) -> BaseGeometry:
+        """Return a copy of this geometry that holds no Torch tensors.
+
+        The copy can be evaluated with NumPy data while this geometry keeps
+        its tensors and their gradients. Every attribute but the coordinate
+        system goes through :func:`detach_value`. A geometry that keeps
+        tensors in other objects, or state derived from them, extends this
+        method.
+
+        Returns:
+            BaseGeometry: The detached copy. This geometry is unchanged.
+        """
+        out = copy.copy(self)
+        for name, value in vars(out).items():
+            if name != "cs":
+                setattr(out, name, detach_value(value))
+        return out
 
     @abstractmethod
     def sag(self, x=0, y=0):

@@ -451,6 +451,13 @@ class ForbesGeometryBase(NewtonRaphsonGeometry):
         self._watched = watched
         self._watched_state = tuple(map(_STATE, watched))
 
+    def detached(self) -> ForbesGeometryBase:
+        """Return a copy without tensors, which watches no coefficient tensors."""
+        saved, self._watched = self._watched, ()
+        out = super().detached()
+        self._watched = saved
+        return out
+
     def _coeffs_changed(self) -> bool:
         """Return True if a watched coefficient tensor changed its state.
 

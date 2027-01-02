@@ -10,7 +10,6 @@ Kramer Harrison, 2026
 
 from __future__ import annotations
 
-import copy
 import inspect
 import math
 from typing import Any
@@ -18,7 +17,7 @@ from typing import Any
 import numpy as np
 
 import optiland.backend as be
-from optiland.nonsequential._utils import as_float, as_param, is_tensor
+from optiland.nonsequential._utils import as_float, as_param
 from optiland.nonsequential.components.geometry.base import AABB, ComponentGeometry
 from optiland.rays.real_rays import RealRays
 
@@ -61,18 +60,6 @@ def _scatter(values: Any, mask: Any, like: Any) -> Any:
     out = base.copy()
     out[mask] = values
     return out
-
-
-def _detach_value(value: Any) -> Any:
-    """Return ``value`` with every Torch tensor replaced by NumPy data."""
-    if is_tensor(value):
-        arr = value.detach().cpu().numpy()
-        return float(arr) if arr.ndim == 0 else arr
-    if isinstance(value, list | tuple):
-        return type(value)(_detach_value(v) for v in value)
-    if isinstance(value, dict):
-        return {k: _detach_value(v) for k, v in value.items()}
-    return value
 
 
 class _DiskAperture:
@@ -175,11 +162,9 @@ class SequentialGeometryAdapter(ComponentGeometry):
         Returns:
             A new adapter around the detached geometry copy.
         """
-        geom = copy.copy(self.geometry)
-        for name, value in vars(geom).items():
-            if name != "cs":
-                setattr(geom, name, _detach_value(value))
-        return SequentialGeometryAdapter(geom, as_float(self.aperture_radius))
+        return SequentialGeometryAdapter(
+            self.geometry.detached(), as_float(self.aperture_radius)
+        )
 
     # ------------------------------------------------------------------
     # intersection

@@ -382,6 +382,21 @@ class ZernikePolynomialGeometry(NewtonRaphsonGeometry):
     def __str__(self) -> str:
         return "Zernike Polynomial"
 
+    def detached(self) -> ZernikePolynomialGeometry:
+        """Return a copy of this geometry that holds no Torch tensors.
+
+        The coefficients live in the Zernike polynomial object, which the copy
+        rebuilds from the detached values.
+
+        Returns:
+            ZernikePolynomialGeometry: The detached copy. This geometry is
+            unchanged.
+        """
+        out = super().detached()
+        # Not the setter: it would turn the array back into a tensor
+        out.zernike = type(self.zernike)(coeffs=be.to_numpy(self.coefficients))
+        return out
+
     def scale(self, scale_factor: float):
         """Scale the geometry parameters.
 
